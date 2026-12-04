@@ -1,0 +1,50 @@
+name: Roblox Snipe
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Username or numeric User ID"
+        required: true
+        type: string
+      placeId:
+        description: "Place / Universe ID"
+        required: true
+        type: string
+
+jobs:
+  snipe:
+    name: Search
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install
+        run: npm ci --omit=dev || npm install --omit=dev
+
+      - name: Run snipe (120s hard limit)
+        run: node main.js "${{ inputs.target }}" "${{ inputs.placeId }}"
+        timeout-minutes: 3
+        env:
+          NODE_ENV: production
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snipe-results
+          path: results.json
+          if-no-files-found: warn
+          retention-days: 7
